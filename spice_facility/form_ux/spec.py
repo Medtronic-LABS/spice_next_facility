@@ -231,6 +231,9 @@ NATIVE_LAYOUT = {
 			"address_contacts", "address_html", "column_break_22", "contact_html", "sb_relation", "patient_relation",
 			# Preferences and consent
 			"sf_sec_preferences", "report_preference", CLOUD_OPT_OUT_FIELD,
+			# the `outreach` app's Patient fields (the sharing decision for the national journey tracker, who and
+			# when it last changed, and the hidden duplicate-matching key); see "optional" below
+			"cce_sharing", "cce_sharing_changed_on", "cce_sharing_source", "outreach_name_key",
 			# Billing, notes
 			"customer_details_section", "customer", "customer_group", "territory", "country", "column_break_24",
 			"default_currency", "default_price_list", "language", "more_info", "patient_details",
@@ -253,6 +256,8 @@ NATIVE_LAYOUT = {
 			"dashboard_tab": "Records",
 		},
 		"hidden": ["address_and_contact_tab"],
+		# fields another app adds when it is installed: placed here if present, never reported when absent
+		"optional": ("cce_sharing", "cce_sharing_changed_on", "cce_sharing_source", "outreach_name_key"),
 		# where the Details tab ends: native fields the order does not name are kept just before these
 		"trailing_tabs": ("medical_history_tab", "address_and_contact_tab", "dashboard_tab"),
 	},

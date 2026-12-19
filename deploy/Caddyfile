@@ -13,9 +13,35 @@
 		header_up X-Frappe-Site-Name {$SITE_NAME}
 	}
 
+	# The PWAs' service workers must be served from their own scope: /<app>/sw.js is the built worker with the
+	# scope header (Frappe's www routes render HTML, so a route rule cannot do this).
+	@outreach_sw path /outreach/sw.js
+	handle @outreach_sw {
+		rewrite * /assets/outreach/pwa/sw.js
+		header Service-Worker-Allowed /outreach/
+		header Cache-Control no-cache
+		reverse_proxy app:8000 {
+			header_up Host {$SITE_NAME}
+			header_up X-Frappe-Site-Name {$SITE_NAME}
+		}
+	}
+	@sehati_sw path /sehati/sw.js
+	handle @sehati_sw {
+		rewrite * /assets/sehati/pwa/sw.js
+		header Service-Worker-Allowed /sehati/
+		header Cache-Control no-cache
+		reverse_proxy app:8000 {
+			header_up Host {$SITE_NAME}
+			header_up X-Frappe-Site-Name {$SITE_NAME}
+		}
+	}
+
 	reverse_proxy app:8000 {
 		header_up Host {$SITE_NAME}
 		header_up X-Frappe-Site-Name {$SITE_NAME}
+		# The client address behind this proxy is the TCP peer, never a header the client sent: sehati's
+		# per-IP limits key on it.
+		header_up X-Forwarded-For {remote_host}
 		transport http {
 			read_timeout 180s
 		}

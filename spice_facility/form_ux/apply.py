@@ -272,7 +272,8 @@ def native_layout_problems():
 	for doctype, layout in NATIVE_LAYOUT.items():
 		native = {f.fieldname for f in frappe.get_meta(doctype).fields if not f.fieldname.startswith(PREFIX)}
 		named = [n for n in layout["order"] if not n.startswith(PREFIX)] + list(layout["labels"]) + layout["hidden"]
-		problems += [f"{doctype}.{n}: not on this site" for n in dict.fromkeys(named) if n not in native]
+		optional = set(layout.get("optional", ()))
+		problems += [f"{doctype}.{n}: not on this site" for n in dict.fromkeys(named) if n not in native and n not in optional]
 		problems += [f"{doctype}.{n}: not placed by NATIVE_LAYOUT" for n in sorted(native - set(layout["order"]))]
 	return problems
 
