@@ -17,7 +17,7 @@ set -eu
 : "${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set}"
 DB_HOST="${DB_HOST:-mariadb}"
 DB_PORT="${DB_PORT:-3306}"
-APPS="erpnext healthcare frappe_theme fhir_gateway spice_facility"
+APPS="erpnext healthcare frappe_theme fhir_gateway outreach sehati spice_facility"
 FINGERPRINT="/home/frappe/migrate-fingerprint"
 
 cd /home/frappe/frappe-bench
@@ -61,6 +61,15 @@ if ! ./env/bin/python -c 'import json, sys; sys.exit(0 if json.load(open(sys.arg
 	# `--`: a Fernet key is URL-safe base64 and can start with "-", which bench would read as an option
 	bench --site "${SITE_NAME}" set-config encryption_key -- \
 		"$(./env/bin/python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+fi
+
+# sehati keys its mobile hashes, OTPs and tokens with this secret; it must exist before the app is installed
+# and must never be replaced (every stored hash would stop matching). Rotation is a planned procedure in
+# sehati's README.
+if ! ./env/bin/python -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("sehati_hmac_key") else 1)' "${SITE_CONFIG}"; then
+	echo "[site-setup] creating sehati's HMAC key"
+	bench --site "${SITE_NAME}" set-config sehati_hmac_key -- \
+		"$(./env/bin/python -c 'import secrets; print(secrets.token_hex(32))')"
 fi
 
 # Server Script is off by default and can only be turned on bench-wide, in common_site_config.json --

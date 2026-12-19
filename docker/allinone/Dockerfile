@@ -1,5 +1,5 @@
-# App image: spice_facility AND fhir_gateway (a separate repo, pinned in fhir_gateway.env -- it needs
-# only healthcare, nothing from spice_facility) on top of the reusable base (docker/base/). The base
+# App image: spice_facility, fhir_gateway, outreach and sehati (separate repos, pinned in their .env files;
+# fhir_gateway needs only healthcare, outreach and sehati need healthcare + fhir_gateway) on top of the reusable base (docker/base/). The base
 # already holds bench, Frappe, ERPNext, Frappe Health and frappe_theme with assets built, so this adds
 # only a few small layers: a push that changes only one of them rebuilds in minutes and EC2 pulls
 # megabytes, not gigabytes.
@@ -13,14 +13,17 @@ WORKDIR /home/frappe/frappe-bench
 
 COPY --chown=frappe:frappe apps/spice_facility apps/spice_facility
 COPY --chown=frappe:frappe apps/fhir_gateway apps/fhir_gateway
+COPY --chown=frappe:frappe apps/outreach apps/outreach
+COPY --chown=frappe:frappe apps/sehati apps/sehati
 
 # What can change the database: the pinned Frappe/ERPNext/Health/frappe_theme versions, and each app's
 # own DocTypes and other JSON metadata, hooks, patches, module list and the code its after_migrate runs
 # (setup, desk navigation, form layouts, and spice_facility's ai/config.py whose field names and
 # settings it creates). site-setup.sh skips `bench migrate` when this matches the site's last migrate.
 # JS/CSS, templates, tests and other runtime-only Python (api/, the rest of ai/) cannot change the schema.
-RUN { cat apps/spice_facility/docker/base/versions.env apps/spice_facility/docker/allinone/fhir_gateway.env; \
-	for app_dir in apps/fhir_gateway/fhir_gateway apps/spice_facility/spice_facility; do \
+RUN { cat apps/spice_facility/docker/base/versions.env apps/spice_facility/docker/allinone/fhir_gateway.env \
+		apps/spice_facility/docker/allinone/outreach.env apps/spice_facility/docker/allinone/sehati.env; \
+	for app_dir in apps/fhir_gateway/fhir_gateway apps/outreach/outreach apps/sehati/sehati apps/spice_facility/spice_facility; do \
 		find "${app_dir}" \( -path '*/public' -o -path '*/tests' -o -path '*/templates' -o -name __pycache__ \) -prune -o \
 			-type f \( -name '*.json' -o -name hooks.py -o -name patches.txt -o -name modules.txt \
 				-o -path '*/patches/*.py' -o -path '*/setup/*.py' -o -path '*/desk_navigation/*.py' \
@@ -28,10 +31,13 @@ RUN { cat apps/spice_facility/docker/base/versions.env apps/spice_facility/docke
 	done | LC_ALL=C sort | xargs sha256sum; } \
 	| sha256sum | cut -d' ' -f1 > /home/frappe/migrate-fingerprint
 
-# --no-deps: neither app adds Python dependencies beyond what the base installed.
-RUN ./env/bin/pip install --no-cache-dir --no-deps -e ./apps/fhir_gateway -e ./apps/spice_facility \
-	&& printf 'frappe\nerpnext\nhealthcare\nfrappe_theme\nfhir_gateway\nspice_facility\n' > sites/apps.txt \
-	&& bench build --app spice_facility
+# --no-deps: the apps add no Python dependencies beyond what the base installed, except sehati's web push
+# library, installed (with its own dependencies) at the version sehati is tested with.
+# The PWA bundles (outreach/public/pwa, sehati/public/pwa) are built by CI before this build and copied in.
+RUN ./env/bin/pip install --no-cache-dir --no-deps -e ./apps/fhir_gateway -e ./apps/outreach -e ./apps/sehati -e ./apps/spice_facility \
+	&& ./env/bin/pip install --no-cache-dir pywebpush==2.5.0 \
+	&& printf 'frappe\nerpnext\nhealthcare\nfrappe_theme\nfhir_gateway\noutreach\nsehati\nspice_facility\n' > sites/apps.txt \
+	&& bench build --apps spice_facility,outreach,sehati
 
 # sites/ is a volume at runtime and shadows what was baked there: keep the generated files outside it so
 # the entrypoint can put them back on every boot.

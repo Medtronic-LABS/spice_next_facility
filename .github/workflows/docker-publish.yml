@@ -4,8 +4,9 @@
 #   base  ghcr.io/medtronic-labs/spice_next_facility-base:<key>  bench + Frappe + ERPNext + Frappe Health +
 #         frappe_theme at the commits pinned in docker/base/versions.env. <key> hashes versions.env and the base
 #         Dockerfile, so it is rebuilt only when one of them changes.
-#   app   ghcr.io/medtronic-labs/spice_next_facility:<tags>       spice_facility AND fhir_gateway (a separate
-#         repo, pinned in docker/allinone/fhir_gateway.env -- it needs only healthcare, nothing from
+#   app   ghcr.io/medtronic-labs/spice_next_facility:<tags>       spice_facility, fhir_gateway, outreach and sehati
+#         (separate repos pinned in docker/allinone/*.env; the last two are PRIVATE and read with the
+#         PRIVATE_APPS_TOKEN secret) -- fhir_gateway needs only healthcare, nothing from
 #         spice_facility) on top of the base: a push that changes only one of them builds a few small layers,
 #         and EC2 pulls megabytes.
 #
@@ -62,13 +63,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Pin for fhir_gateway (a separate repo)
-        run: grep -E '^[A-Z_]+=' docker/allinone/fhir_gateway.env >> "$GITHUB_ENV"
+      - name: Pins for the separate app repos
+        run: cat docker/allinone/fhir_gateway.env docker/allinone/outreach.env docker/allinone/sehati.env | grep -E '^[A-Z_]+=' >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Medtronic-LABS/healthcare_fhir_gateway
           ref: ${{ env.FHIR_GATEWAY_COMMIT }}
           path: .checks/fhir_gateway
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Medtronic-LABS/healthcare_outreach
+          ref: ${{ env.OUTREACH_COMMIT }}
+          path: .checks/outreach
+          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Medtronic-LABS/healthcare_sehati
+          ref: ${{ env.SEHATI_COMMIT }}
+          path: .checks/sehati
+          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
           persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -80,6 +95,7 @@ jobs:
         run: |
           python -m compileall -q spice_facility
           python -m compileall -q .checks/fhir_gateway/fhir_gateway
+          python -m compileall -q .checks/outreach/outreach .checks/sehati/sehati
       - name: JavaScript parses
         run: find spice_facility -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
       - name: Shell scripts parse
@@ -240,8 +256,8 @@ jobs:
           path: apps/spice_facility
           persist-credentials: false
 
-      - name: Pin for fhir_gateway (a separate repo)
-        run: grep -E '^[A-Z_]+=' apps/spice_facility/docker/allinone/fhir_gateway.env >> "$GITHUB_ENV"
+      - name: Pins for the separate app repos
+        run: cd apps/spice_facility/docker/allinone && cat fhir_gateway.env outreach.env sehati.env | grep -E '^[A-Z_]+=' >> "$GITHUB_ENV"
 
       - name: Checkout fhir_gateway
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -251,11 +267,47 @@ jobs:
           path: apps/fhir_gateway
           persist-credentials: false
 
-      # A tag/branch can move upstream; refuse to build anything but the commit pinned in fhir_gateway.env.
+      - name: Checkout outreach (private)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Medtronic-LABS/healthcare_outreach
+          ref: ${{ env.OUTREACH_COMMIT }}
+          path: apps/outreach
+          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
+          persist-credentials: false
+
+      - name: Checkout sehati (private)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Medtronic-LABS/healthcare_sehati
+          ref: ${{ env.SEHATI_COMMIT }}
+          path: apps/sehati
+          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      # The PWAs are built here, not in the image (the runtime base carries no package manager): the bundles
+      # land in <app>/public/pwa, which the image copies and `bench build` links as /assets/<app>/pwa.
+      - name: Build the PWAs
+        run: |
+          set -eu
+          for dir in apps/outreach/outreach/frontend apps/sehati/sehati/frontend; do
+            (cd "${dir}" && npm ci --no-audit --no-fund && npm test && npm run build)
+          done
+
+      # A tag/branch can move upstream; refuse to build anything but the commit pinned in the .env files.
       - name: fhir_gateway is the pinned commit
         run: |
           actual=$(git -C apps/fhir_gateway rev-parse HEAD)
           [ "${actual}" = "${FHIR_GATEWAY_COMMIT}" ] || { echo "apps/fhir_gateway is ${actual}, fhir_gateway.env pins ${FHIR_GATEWAY_COMMIT}" >&2; exit 1; }
+          for pair in outreach:OUTREACH_COMMIT sehati:SEHATI_COMMIT; do
+            app="${pair%%:*}"; var="${pair#*:}"; pinned="${!var}"
+            actual=$(git -C "apps/${app}" rev-parse HEAD)
+            [ "${actual}" = "${pinned}" ] || { echo "apps/${app} is ${actual}, ${app}.env pins ${pinned}" >&2; exit 1; }
+          done
 
       - name: Image tag for this commit
         id: tag
@@ -331,7 +383,7 @@ jobs:
             --build-arg BASE_IMAGE="${BASE_REF}" \
             "${label_args[@]}" -t "${CI_IMAGE}" .
           if docker run --rm --entrypoint sh "${CI_IMAGE}" -c \
-              'test -e /home/frappe/frappe-bench/apps/spice_facility/.git || test -e /home/frappe/frappe-bench/apps/fhir_gateway/.git'; then
+              'test -e /home/frappe/frappe-bench/apps/spice_facility/.git || test -e /home/frappe/frappe-bench/apps/fhir_gateway/.git || test -e /home/frappe/frappe-bench/apps/outreach/.git || test -e /home/frappe/frappe-bench/apps/sehati/.git'; then
             echo "::error::.git reached the image; check docker/allinone/Dockerfile.dockerignore"
             exit 1
           fi
@@ -394,6 +446,8 @@ jobs:
               grep -q "\"encryption_key\"" sites/ci.localhost/site_config.json || { echo "site-setup left no encryption_key" >&2; exit 1; }
               bench --site ci.localhost set-config allow_tests true
               bench --site ci.localhost run-tests --app fhir_gateway
+              bench --site ci.localhost run-tests --app outreach
+              bench --site ci.localhost run-tests --app sehati
               bench --site ci.localhost run-tests --app spice_facility
             '
 
