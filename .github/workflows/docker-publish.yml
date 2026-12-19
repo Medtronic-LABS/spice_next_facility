@@ -75,7 +75,7 @@ jobs:
       # them (the same pattern as frappe_uhis). The default GITHUB_TOKEN only sees this repository.
       - name: Token for the private app repos
         id: apps-token
-        uses: actions/create-github-app-token@{"message":"Not Found","documentation_url":"https://docs.github.com/rest/git/tags#get-a-tag","status":"404"}64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ secrets.SPICE_GITHUB_APP_ID }}
           private-key: ${{ secrets.SPICE_GITHUB_APP_PRIVATE_KEY }}
@@ -283,7 +283,7 @@ jobs:
       # them (the same pattern as frappe_uhis). The default GITHUB_TOKEN only sees this repository.
       - name: Token for the private app repos
         id: apps-token
-        uses: actions/create-github-app-token@{"message":"Not Found","documentation_url":"https://docs.github.com/rest/git/tags#get-a-tag","status":"404"}64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ secrets.SPICE_GITHUB_APP_ID }}
           private-key: ${{ secrets.SPICE_GITHUB_APP_PRIVATE_KEY }}
