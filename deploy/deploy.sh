@@ -47,6 +47,17 @@ echo "[deploy] pulling ${IMAGE_TAG}"
 ${COMPOSE} pull app
 ${COMPOSE} up -d --remove-orphans
 
+# Caddy reads its Caddyfile only at start, and `up -d` does not restart it when just that file changed (the deploy
+# job copies a new one every time). Validate, then reload in place (no dropped connections); if the reload is
+# refused, restart it. An invalid Caddyfile never replaces the running config: the deploy goes on, loudly.
+if ${COMPOSE} exec -T caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+	${COMPOSE} exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 \
+		|| ${COMPOSE} restart caddy >/dev/null
+	echo "[deploy] caddy is running the deployed Caddyfile"
+else
+	echo "[deploy] WARNING: the deployed Caddyfile is invalid; caddy keeps its previous config" >&2
+fi
+
 echo "[deploy] waiting for ${SITE_NAME} (first deploy can take ~10 minutes)"
 if wait_healthy; then
 	echo "[deploy] healthy on ${IMAGE_TAG}"
