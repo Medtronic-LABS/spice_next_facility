@@ -5,8 +5,8 @@
 #         frappe_theme at the commits pinned in docker/base/versions.env. <key> hashes versions.env and the base
 #         Dockerfile, so it is rebuilt only when one of them changes.
 #   app   ghcr.io/medtronic-labs/spice_next_facility:<tags>       spice_facility, fhir_gateway, outreach and sehati
-#         (separate repos pinned in docker/allinone/*.env; the last two are PRIVATE and read with the
-#         PRIVATE_APPS_TOKEN secret) -- fhir_gateway needs only healthcare, nothing from
+#         (separate repos pinned in docker/allinone/*.env; the last two are PRIVATE and read with a GitHub App
+#         token minted from SPICE_GITHUB_APP_ID / SPICE_GITHUB_APP_PRIVATE_KEY) -- fhir_gateway needs only healthcare, nothing from
 #         spice_facility) on top of the base: a push that changes only one of them builds a few small layers,
 #         and EC2 pulls megabytes.
 #
@@ -71,19 +71,31 @@ jobs:
           ref: ${{ env.FHIR_GATEWAY_COMMIT }}
           path: .checks/fhir_gateway
           persist-credentials: false
+      # outreach and sehati are private: mint a short-lived, read-only token from the GitHub App installed on
+      # them (the same pattern as frappe_uhis). The default GITHUB_TOKEN only sees this repository.
+      - name: Token for the private app repos
+        id: apps-token
+        uses: actions/create-github-app-token@{"message":"Not Found","documentation_url":"https://docs.github.com/rest/git/tags#get-a-tag","status":"404"}64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.SPICE_GITHUB_APP_ID }}
+          private-key: ${{ secrets.SPICE_GITHUB_APP_PRIVATE_KEY }}
+          owner: Medtronic-LABS
+          repositories: |-
+            healthcare_outreach
+            healthcare_sehati
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Medtronic-LABS/healthcare_outreach
           ref: ${{ env.OUTREACH_COMMIT }}
           path: .checks/outreach
-          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
+          token: ${{ steps.apps-token.outputs.token }}
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Medtronic-LABS/healthcare_sehati
           ref: ${{ env.SEHATI_COMMIT }}
           path: .checks/sehati
-          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
+          token: ${{ steps.apps-token.outputs.token }}
           persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -267,13 +279,26 @@ jobs:
           path: apps/fhir_gateway
           persist-credentials: false
 
+      # outreach and sehati are private: mint a short-lived, read-only token from the GitHub App installed on
+      # them (the same pattern as frappe_uhis). The default GITHUB_TOKEN only sees this repository.
+      - name: Token for the private app repos
+        id: apps-token
+        uses: actions/create-github-app-token@{"message":"Not Found","documentation_url":"https://docs.github.com/rest/git/tags#get-a-tag","status":"404"}64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.SPICE_GITHUB_APP_ID }}
+          private-key: ${{ secrets.SPICE_GITHUB_APP_PRIVATE_KEY }}
+          owner: Medtronic-LABS
+          repositories: |-
+            healthcare_outreach
+            healthcare_sehati
+
       - name: Checkout outreach (private)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Medtronic-LABS/healthcare_outreach
           ref: ${{ env.OUTREACH_COMMIT }}
           path: apps/outreach
-          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
+          token: ${{ steps.apps-token.outputs.token }}
           persist-credentials: false
 
       - name: Checkout sehati (private)
@@ -282,7 +307,7 @@ jobs:
           repository: Medtronic-LABS/healthcare_sehati
           ref: ${{ env.SEHATI_COMMIT }}
           path: apps/sehati
-          token: ${{ secrets.PRIVATE_APPS_TOKEN }}
+          token: ${{ steps.apps-token.outputs.token }}
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
