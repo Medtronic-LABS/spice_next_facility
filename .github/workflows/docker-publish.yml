@@ -6,7 +6,7 @@
 #         Dockerfile, so it is rebuilt only when one of them changes.
 #   app   ghcr.io/medtronic-labs/spice_next_facility:<tags>       spice_facility, fhir_gateway, outreach and sehati
 #         (separate repos pinned in docker/allinone/*.env; the last two are PRIVATE and read with a GitHub App
-#         token minted from SPICE_GITHUB_APP_ID / SPICE_GITHUB_APP_PRIVATE_KEY) -- fhir_gateway needs only healthcare, nothing from
+#         token minted from FACILITY_APPS_APP_ID / FACILITY_APPS_APP_PRIVATE_KEY) -- fhir_gateway needs only healthcare, nothing from
 #         spice_facility) on top of the base: a push that changes only one of them builds a few small layers,
 #         and EC2 pulls megabytes.
 #
@@ -72,13 +72,13 @@ jobs:
           path: .checks/fhir_gateway
           persist-credentials: false
       # outreach and sehati are private: mint a short-lived, read-only token from the GitHub App installed on
-      # them (the same pattern as frappe_uhis). The default GITHUB_TOKEN only sees this repository.
+      # them (the same pattern as frappe_uhis, with this repo's own app, spice-facility-dispatch). The default GITHUB_TOKEN only sees this repository.
       - name: Token for the private app repos
         id: apps-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ secrets.SPICE_GITHUB_APP_ID }}
-          private-key: ${{ secrets.SPICE_GITHUB_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.FACILITY_APPS_APP_ID }}
+          private-key: ${{ secrets.FACILITY_APPS_APP_PRIVATE_KEY }}
           owner: Medtronic-LABS
           repositories: |-
             healthcare_outreach
@@ -280,13 +280,13 @@ jobs:
           persist-credentials: false
 
       # outreach and sehati are private: mint a short-lived, read-only token from the GitHub App installed on
-      # them (the same pattern as frappe_uhis). The default GITHUB_TOKEN only sees this repository.
+      # them (the same pattern as frappe_uhis, with this repo's own app, spice-facility-dispatch). The default GITHUB_TOKEN only sees this repository.
       - name: Token for the private app repos
         id: apps-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ secrets.SPICE_GITHUB_APP_ID }}
-          private-key: ${{ secrets.SPICE_GITHUB_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.FACILITY_APPS_APP_ID }}
+          private-key: ${{ secrets.FACILITY_APPS_APP_PRIVATE_KEY }}
           owner: Medtronic-LABS
           repositories: |-
             healthcare_outreach
