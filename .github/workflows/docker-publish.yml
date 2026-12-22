@@ -561,10 +561,15 @@ jobs:
           SHA_TAG: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.tag }}
         run: |
           set -eu
+          # Full push output on purpose: when the registry refuses a layer ("unknown blob") the per-layer
+          # lines show which one, and whether it was uploaded, skipped or mounted from another repository.
+          docker version --format 'client {{.Client.Version}} / server {{.Server.Version}}'
+          docker info --format 'image store: {{.DriverStatus}} | storage driver: {{.Driver}}'
+          docker image inspect "${CI_IMAGE}" --format '{{len .RootFS.Layers}} layers: {{json .RootFS.Layers}}'
           while IFS= read -r tag; do
             [ -n "${tag}" ] || continue
             docker tag "${CI_IMAGE}" "${tag}"
-            docker push --quiet "${tag}"
+            docker push "${tag}"
           done <<< "${TAGS}"
           # The registry's digest for the tag just pushed (local RepoDigests can list other names).
           digest=$(docker buildx imagetools inspect "${SHA_TAG}" --format '{{json .Manifest}}' | jq -r .digest)
