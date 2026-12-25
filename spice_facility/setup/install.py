@@ -6,6 +6,7 @@ from spice_facility.desk_navigation.apply import apply_navigation, remove_naviga
 from spice_facility.form_ux.apply import apply_form_ux, remove_form_ux
 from spice_facility.form_ux.simple_forms import apply_simple_forms, remove_simple_forms
 from spice_facility.setup.fixes import apply_fixes
+from spice_facility.setup.lab_samples import ensure_lab_samples
 
 AI_SETTINGS = "SPICE AI Settings"
 AI_DEFAULT_ROLES = ("Physician", "Nursing User", "Healthcare Administrator", "System Manager")
@@ -23,6 +24,7 @@ def after_install():
 	ensure_ai_patient_fields()  # before the form layout, which places the field it creates
 	apply_form_ux()
 	apply_simple_forms()
+	ensure_lab_samples()
 	fill_ai_settings_defaults()
 	seed_ai_roles()
 
@@ -33,6 +35,7 @@ def after_migrate():
 	ensure_ai_patient_fields()  # before the form layout, which places the field it creates
 	apply_form_ux()
 	apply_simple_forms()
+	ensure_lab_samples()
 	fill_ai_settings_defaults()
 	seed_ai_roles()
 
