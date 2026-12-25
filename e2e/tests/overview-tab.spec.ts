@@ -44,4 +44,10 @@ test("opening a patient draws each Overview block once, and later changes still 
 
 	await page.evaluate(() => cur_frm.reload_doc());
 	expect(await drawn()).toEqual(first);
+
+	// inside the desk, coming from the list or back to a record the theme asks for the tab several times over
+	await page.evaluate(() => frappe.set_route("List", "Patient"));
+	await drawn();
+	await page.evaluate((name) => frappe.set_route("Form", "Patient", name), patient);
+	expect(await drawn()).toEqual(first);
 });
