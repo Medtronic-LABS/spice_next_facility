@@ -1,18 +1,29 @@
-"""The lab test a PHC visit of the diabetes journey orders exists, so the Order lab test popup has it."""
+"""The lab tests of a diabetes programme exist, so the Order lab test popup has them."""
 
 import unittest
 
 import frappe
 
-from spice_facility.setup.lab_samples import ensure_lab_samples
+from spice_facility.setup.lab_samples import TESTS, ensure_lab_samples
+
+DIABETES = {
+	"HbA1c", "Fasting Plasma Glucose", "Random Plasma Glucose", "2-hour Post-meal Glucose",
+	"Oral Glucose Tolerance Test (2-hour)", "Serum Creatinine", "eGFR", "Urine Albumin-Creatinine Ratio",
+	"Urine Ketones", "Total Cholesterol", "LDL Cholesterol", "HDL Cholesterol", "Triglycerides",
+	"ALT (SGPT)", "Serum Potassium", "Vitamin B12",
+}
 
 
 class TestLabSamples(unittest.TestCase):
-	def test_hba1c_can_be_ordered_and_creating_it_twice_changes_nothing(self):
+	def test_every_diabetes_test_can_be_ordered_and_a_second_run_changes_nothing(self):
 		ensure_lab_samples()
-		template = frappe.get_doc("Lab Test Template", "HbA1c")
-		self.assertEqual((template.sample, template.lab_test_uom, template.disabled), ("Blood", "%", 0))
-		self.assertIn("6.5", template.lab_test_normal_range)
-		modified = template.modified
+		self.assertEqual({t["lab_test_name"] for t in TESTS}, DIABETES)
+		rows = frappe.get_all("Lab Test Template", filters={"name": ["in", list(DIABETES)]},
+			fields=["name", "sample", "disabled", "lab_test_normal_range", "modified"])
+		self.assertEqual({r.name for r in rows}, DIABETES)
+		for row in rows:
+			self.assertTrue(row.sample in ("Blood", "Urine") and row.lab_test_normal_range and not row.disabled, row.name)
 		ensure_lab_samples()
-		self.assertEqual(frappe.db.get_value("Lab Test Template", "HbA1c", "modified"), modified)
+		self.assertEqual({r.name: r.modified for r in rows},
+			{r.name: r.modified for r in frappe.get_all("Lab Test Template", filters={"name": ["in", list(DIABETES)]},
+				fields=["name", "modified"])})
