@@ -482,10 +482,12 @@ frappe.provide("spice_facility.form_ux");
 			return;
 		}
 		if (custom) return custom(host, frm);
-		host.innerHTML = `<div class="sf-muted">${esc(S.common.loading)}</div>`;
+		// a placeholder of about the block's size, so the page does not jump when the data arrives
+		host.innerHTML = `<div class="sf-skeleton" role="status" aria-label="${esc(S.common.loading)}"><span></span><span></span><span></span></div>`;
 		try {
 			const data = await frappe.xcall(METHOD, { block: key, doctype: frm.doctype, name: frm.doc.name });
 			renderers[key](host, data, frm);
+			host.classList.add("sf-ready");
 		} catch (error) {
 			console.error(`spice_facility: block ${key} failed`, error);
 			host.innerHTML = empty(S.common.load_failed);

@@ -51,3 +51,22 @@ test("opening a patient draws each Overview block once, and later changes still 
 	await page.evaluate((name) => frappe.set_route("Form", "Patient", name), patient);
 	expect(await drawn()).toEqual(first);
 });
+
+test("a block shows a placeholder while its data loads, then fades the content in", async ({ page }) => {
+	await page.goto("/desk");
+	await page.waitForFunction(() => window.frappe?.csrf_token);
+	const patient = await page.evaluate(async () => {
+		const doc = await frappe.db.insert({ doctype: "Patient", first_name: `Overview ${Date.now()}`, sex: "Male" });
+		return doc.name;
+	});
+	await page.route("**/*form_summary.get_block*", async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 3_000));
+		await route.continue();
+	});
+
+	await page.goto(`/desk/patient/${encodeURIComponent(patient)}`);
+	const placeholders = page.locator(".sf-skeleton");
+	await expect(placeholders.first()).toBeVisible();
+	await expect(placeholders).toHaveCount(0);
+	await expect(page.locator(".sf-block.sf-ready").first()).toHaveCSS("animation-name", "sf-fade-in");
+});
