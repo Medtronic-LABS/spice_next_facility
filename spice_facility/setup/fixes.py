@@ -3,9 +3,20 @@
 import json
 
 import frappe
+from frappe.permissions import add_permission
+
+
+def allow_workflow_read():
+	"""frappe_theme asks for the active Workflow of every list and form it draws, so a clinician got an
+	"Insufficient Permission for Workflow" popup. Desk users may read workflow definitions (approval steps, no
+	patient data); they cannot change them."""
+	# add_permission copies the doctype's standard rows first, so System Manager keeps its own
+	if not frappe.db.exists("Custom DocPerm", {"parent": "Workflow", "role": "Desk User", "permlevel": 0}):
+		add_permission("Workflow", "Desk User", 0)
 
 
 def apply_fixes():
+	allow_workflow_read()
 	fix_lab_test_history_fieldtype()
 
 
