@@ -463,7 +463,10 @@ frappe.provide("spice_facility.form_ux");
 			const create = e.target.closest(".sf-act[data-new]");
 			if (create) {
 				e.preventDefault();
-				frappe.new_doc(create.dataset.new, { patient: create.dataset.patient });
+				// a popup over the patient where there is one (quick_actions.js), else the record's own form
+				const quick = spice_facility.quick_actions?.[create.dataset.new];
+				if (quick) quick(create.dataset.patient, frm);
+				else frappe.new_doc(create.dataset.new, { patient: create.dataset.patient });
 				return;
 			}
 			const a = e.target.closest(".sf-link");

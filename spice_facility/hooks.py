@@ -47,6 +47,7 @@ app_include_js = [
 	"/assets/spice_facility/js/hide_sidebar_on_load.js",
 	"/assets/spice_facility/js/form_ux_strings.js",
 	"/assets/spice_facility/js/form_ux.js",
+	"/assets/spice_facility/js/quick_actions.js",
 	"/assets/spice_facility/js/overview_dedupe.js",
 	"/assets/spice_facility/js/modern_connections.js",
 	"/assets/spice_facility/js/ai_strings.js",
