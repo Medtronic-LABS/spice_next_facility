@@ -31,6 +31,9 @@ def prepare():
 def _skip_setup_wizard():
 	"""A fresh CI site has never run the setup wizard, and the desk sends every page there until it has. Ask Data
 	needs no company or fiscal year, so a test site is simply marked as set up (frappe.is_setup_complete)."""
+	# a fresh install points the home page at the wizard: left there, a "done" site reloads /desk forever
+	if frappe.db.get_default("desktop:home_page") == "setup-wizard":
+		frappe.db.set_default("desktop:home_page", "workspace")
 	if frappe.is_setup_complete():
 		return
 	for app in ("frappe", "erpnext"):
