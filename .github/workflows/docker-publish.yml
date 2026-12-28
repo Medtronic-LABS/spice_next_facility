@@ -457,6 +457,8 @@ jobs:
             -e SITE_NAME=e2e.localhost -e DB_HOST=mariadb -e DB_ROOT_PASSWORD=ci -e ADMIN_PASSWORD=e2e-admin \
             -e SPICE_AI_OLLAMA_ENABLED=0 "${CI_IMAGE}"
 
+      # outreach's suite is slow (25 min) and is run locally before its pin moves; sehati belongs to another team.
+      # Both are still installed here, so a broken install or migrate fails the build.
       - name: Test inside the image (site setup + bench run-tests)
         run: |
           set -eu
@@ -471,8 +473,6 @@ jobs:
               grep -q "\"encryption_key\"" sites/ci.localhost/site_config.json || { echo "site-setup left no encryption_key" >&2; exit 1; }
               bench --site ci.localhost set-config allow_tests true
               bench --site ci.localhost run-tests --app fhir_gateway
-              bench --site ci.localhost run-tests --app outreach
-              bench --site ci.localhost run-tests --app sehati
               bench --site ci.localhost run-tests --app spice_facility
             '
 

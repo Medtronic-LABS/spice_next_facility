@@ -4,7 +4,9 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from spice_facility.ai.config import CLOUD_OPT_OUT_FIELD
 from spice_facility.desk_navigation.apply import apply_navigation, remove_navigation
 from spice_facility.form_ux.apply import apply_form_ux, remove_form_ux
+from spice_facility.form_ux.simple_forms import apply_simple_forms, remove_simple_forms
 from spice_facility.setup.fixes import apply_fixes
+from spice_facility.setup.lab_samples import ensure_lab_samples
 
 AI_SETTINGS = "SPICE AI Settings"
 AI_DEFAULT_ROLES = ("Physician", "Nursing User", "Healthcare Administrator", "System Manager")
@@ -21,6 +23,8 @@ def after_install():
 	apply_navigation()
 	ensure_ai_patient_fields()  # before the form layout, which places the field it creates
 	apply_form_ux()
+	apply_simple_forms()
+	ensure_lab_samples()
 	fill_ai_settings_defaults()
 	seed_ai_roles()
 
@@ -30,6 +34,8 @@ def after_migrate():
 	apply_navigation()
 	ensure_ai_patient_fields()  # before the form layout, which places the field it creates
 	apply_form_ux()
+	apply_simple_forms()
+	ensure_lab_samples()
 	fill_ai_settings_defaults()
 	seed_ai_roles()
 
@@ -38,6 +44,7 @@ def before_uninstall():
 	# Uninstalling deletes every record in this app's modules, which would include Health's
 	# dashboards while they sit in them.
 	remove_form_ux()
+	remove_simple_forms()
 	remove_navigation()
 
 

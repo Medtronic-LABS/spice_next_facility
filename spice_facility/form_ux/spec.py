@@ -59,6 +59,7 @@ NOT_CANCELLED = [["docstatus", "!=", 2]]
 HTML_BLOCKS = {
 	"SF AI Summary": "ai_summary",
 	"SF Patient Header": "patient_header",
+	"SF Patient Journey": "patient_journey",
 	"SF Patient Glance": "patient_glance",
 	"SF Patient Results": "patient_results",
 	"SF Patient Upcoming": "patient_upcoming",
@@ -82,6 +83,7 @@ FORMS = {
 	# not list views: the complete record sets are on the Records tab. Blocks carry their own headings.
 	"Patient": [
 		html("sf_patient_header", "SF Patient Header", ""),
+		html("sf_patient_journey", "SF Patient Journey", ""),
 		row(html("sf_patient_glance", "SF Patient Glance", ""), html("sf_ai_summary", "SF AI Summary", "")),
 		html("sf_vitals_trend", "SF Vitals Trend", ""),
 		row(html("sf_patient_results", "SF Patient Results", ""), html("sf_patient_upcoming", "SF Patient Upcoming", "")),

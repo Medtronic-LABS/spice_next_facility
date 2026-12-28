@@ -463,7 +463,10 @@ frappe.provide("spice_facility.form_ux");
 			const create = e.target.closest(".sf-act[data-new]");
 			if (create) {
 				e.preventDefault();
-				frappe.new_doc(create.dataset.new, { patient: create.dataset.patient });
+				// a popup over the patient where there is one (quick_actions.js), else the record's own form
+				const quick = spice_facility.quick_actions?.[create.dataset.new];
+				if (quick) quick(create.dataset.patient, frm);
+				else frappe.new_doc(create.dataset.new, { patient: create.dataset.patient });
 				return;
 			}
 			const a = e.target.closest(".sf-link");
@@ -482,10 +485,12 @@ frappe.provide("spice_facility.form_ux");
 			return;
 		}
 		if (custom) return custom(host, frm);
-		host.innerHTML = `<div class="sf-muted">${esc(S.common.loading)}</div>`;
+		// a placeholder of about the block's size, so the page does not jump when the data arrives
+		host.innerHTML = `<div class="sf-skeleton" role="status" aria-label="${esc(S.common.loading)}"><span></span><span></span><span></span></div>`;
 		try {
 			const data = await frappe.xcall(METHOD, { block: key, doctype: frm.doctype, name: frm.doc.name });
 			renderers[key](host, data, frm);
+			host.classList.add("sf-ready");
 		} catch (error) {
 			console.error(`spice_facility: block ${key} failed`, error);
 			host.innerHTML = empty(S.common.load_failed);

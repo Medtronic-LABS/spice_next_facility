@@ -200,3 +200,15 @@
 	.sf-vitals-head { flex-direction: column; }
 	.sf-glance-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* loading: a shimmering placeholder while a block's data is fetched, then the content fades in */
+.sf-skeleton { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 80px; }
+.sf-skeleton span { height: 14px; border-radius: var(--border-radius-md); background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 50%, var(--gray-100) 75%); background-size: 200% 100%; animation: sf-shimmer 1.2s ease-in-out infinite; }
+.sf-skeleton span:nth-child(1) { width: 40%; }
+.sf-skeleton span:nth-child(3) { width: 65%; }
+[data-block="patient_header"] .sf-skeleton { min-height: 128px; }
+[data-block="patient_glance"] .sf-skeleton { min-height: 212px; }
+.sf-block.sf-ready { animation: sf-fade-in .35s ease-out; }
+@keyframes sf-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes sf-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sf-skeleton span, .sf-block.sf-ready { animation: none; } }
